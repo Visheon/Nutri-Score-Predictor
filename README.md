@@ -1,1 +1,124 @@
-# SQL-Database-for-Open-Food-Facts-API
+# SQL Database for Open Food Facts
+
+A data project built in stages. It starts with the raw Open Food Facts export, cleans the UK products with DuckDB, and loads them into PostgreSQL. Later stages will use the data to predict a product's Nutri-Score grade (a to e) from its nutrients, first with scikit-learn and then with PyTorch, served through a FastAPI endpoint in Docker.
+
+## Status
+
+- [x] DuckDB cleaning pipeline with a report of what every step changed
+- [x] PostgreSQL schema with constraints, bulk load and checks
+- [ ] SQL analysis and indexes
+- [ ] Python and pandas exploration
+- [ ] scikit-learn baseline model
+- [ ] PyTorch model compared against the baseline
+- [ ] FastAPI endpoint
+- [ ] Docker
+
+## Tools
+
+All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, VS Code, Git.
+
+## Pipeline
+
+```
+Open Food Facts export (4.9 million products, tab-separated, gzipped)
+  -> DuckDB: extract UK products, fix types, remove impossible values, drop bad rows and duplicates
+  -> data/foods_clean.csv
+  -> PostgreSQL: foods table (constraints repeat the cleaning rules), foods_labelled view
+```
+
+DuckDB reads the 0.9 GB compressed file directly, so there is no need to load all 4.9 million rows into PostgreSQL just to throw most of them away. PostgreSQL holds the clean data that the rest of the project uses.
+
+## The data, step by step
+
+| Stage | Rows |
+|---|---|
+| Whole export | 4,942,441 |
+| Sold in the UK | 201,930 |
+| After removing bad rows | 184,639 |
+| After removing duplicate barcodes (`foods`) | 184,637 |
+| With a grade and the required nutrients (`foods_labelled`) | 55,100 |
+
+Grades in the modelling set: a 9,683, b 7,570, c 13,744, d 11,996, e 12,107.
+
+## Cleaning rules
+
+Each step builds a new table from the one before, so the raw data is never changed.
+
+1. **Extract.** Keep products whose `countries_tags` include the United Kingdom. Read every column as text first so nothing is lost on import.
+2. **Types.** Convert nutrients to decimals with `TRY_CAST`. Values that are not numbers become NULL (21 energy values and 5 salt values).
+3. **Ranges.** Energy must be 0 to 900 kcal per 100 g, every other nutrient 0 to 100 g. Anything outside becomes NULL. Fruit/veg percentages above 100 are capped at 100, because concentrated products such as tomato purée can legitimately exceed it on the label.
+4. **Rows.** Trim text, treat blank text as missing, keep only grades a to e. Drop rows with no barcode or name (16,946) and rows that contradict themselves: saturated fat above total fat (185) or sugars above carbohydrates (202). A rule only removes a row when both values are present.
+5. **Duplicates.** One row per barcode, keeping the most complete copy (2 barcodes were duplicated).
+6. **Modelling set.** `foods_labelled` keeps products with a grade plus energy, saturated fat, sugars, salt and protein. Fibre and fruit/veg are allowed to be missing, because they are only present on about half and a third of UK products, so the model has to cope without them.
+
+`nutriscore_score` is deliberately left out. The grade is calculated from it, so using it as an input would leak the answer to the model.
+
+## Database
+
+```mermaid
+erDiagram
+    users ||--o{ food_log : logs
+    foods ||--o{ food_log : "is eaten in"
+    users {
+        int user_id PK
+        text name
+        text email UK
+        int height_cm
+        numeric weight_kg
+        timestamptz created_at
+    }
+    foods {
+        int food_id PK
+        text barcode UK
+        text name
+        text brands
+        text nutriscore_grade
+        numeric kcal_100g
+        numeric fat_100g
+        numeric sat_fat_100g
+        numeric carbs_100g
+        numeric sugars_100g
+        numeric fibre_100g
+        numeric protein_100g
+        numeric salt_100g
+        numeric fruit_veg_pct
+    }
+    food_log {
+        int log_id PK
+        int user_id FK
+        int food_id FK
+        timestamptz eaten_at
+        numeric grams
+        text meal_slot
+    }
+```
+
+The `foods` table repeats the cleaning rules as CHECK constraints (value ranges, saturated fat within fat, sugars within carbohydrates, grade a to e), so bad data is rejected even if it arrives some other way than the pipeline. Sample log entries refer to products by barcode rather than `food_id`, because the IDs are regenerated on every reload.
+
+## Checks
+
+Both databases have a report script that prints the evidence for each step. After loading, PostgreSQL matches DuckDB exactly: 184,637 rows and 184,637 distinct barcodes, the same 55,100 labelled products with the same grade split, 24,015 barcodes with their leading zero intact, and accented product names stored correctly as UTF-8.
+
+## How to run it
+
+1. Download `en.openfoodfacts.org.products.csv.gz` from the [Open Food Facts data page](https://world.openfoodfacts.org/data) into a `data/` folder (git-ignored).
+2. From the project folder, open DuckDB on `data/off.duckdb` and run:
+   ```
+   .read sql/duckdb/cleaning/clean.sql
+   .read sql/duckdb/cleaning/report.sql
+   ```
+   This writes `data/foods_clean.csv`.
+3. Create a PostgreSQL database called `food_ai`, then run each script with psql, in order:
+   ```
+   psql -U postgres -d food_ai -f sql/postgres/01_create_tables.sql
+   psql -U postgres -d food_ai -f sql/postgres/02_load_foods.sql
+   psql -U postgres -d food_ai -f sql/postgres/03_seed.sql
+   psql -U postgres -d food_ai -f sql/postgres/report.sql
+   ```
+   The scripts use psql commands (`\copy`, `\encoding`), so they run in psql rather than the pgAdmin Query Tool.
+
+## Data licence and attribution
+
+Product data: (c) Open Food Facts contributors, from [openfoodfacts.org](https://world.openfoodfacts.org). The database is available under the [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/) and its contents under the [Database Contents License (DbCL 1.0)](https://opendatacommons.org/licenses/dbcl/1-0/).
+
+This repository contains only code. No Open Food Facts data is stored here; the scripts rebuild everything locally from the export.
