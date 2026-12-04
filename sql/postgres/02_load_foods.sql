@@ -1,7 +1,7 @@
 -- Load the cleaned DuckDB export (data/foods_clean.csv) into the foods table.
 --
 -- Run from the project folder in PowerShell (psql, not pgAdmin, because \copy is a psql command):
---   & "C:\Program Files\PostgreSQL\18\bin\psql.exe" -U postgres -d food_ai -f sql/postgres/02_load_foods.sql
+--   & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -d food_ai -f sql/postgres/02_load_foods.sql
 --
 -- Safe to run again: it empties foods first. Run 01_create_tables.sql first on a fresh database.
 
