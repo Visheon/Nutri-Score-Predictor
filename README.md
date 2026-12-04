@@ -34,11 +34,11 @@ DuckDB reads the 0.9 GB compressed file directly, so there is no need to load al
 |---|---|
 | Whole export | 4,942,441 |
 | Sold in the UK | 201,930 |
-| After removing bad rows | 184,563 |
-| After removing duplicate barcodes (`foods`) | 184,561 |
+| After removing bad rows | 183,563 |
+| After removing duplicate barcodes (`foods`) | 183,561 |
 | With a grade and the required nutrients (`foods_labelled`) | 54,785 |
 
-Grades in the modelling set: a 9,683, b 7,570, c 13,744, d 11,996, e 12,107.
+Grades in the modelling set: a 9,635, b 7,555, c 13,694, d 11,909, e 11,992.
 
 ## Cleaning rules
 
@@ -99,7 +99,7 @@ The `foods` table repeats the cleaning rules as CHECK constraints (value ranges,
 
 ## Checks
 
-Both databases have a report script that prints the evidence for each step. After loading, PostgreSQL matches DuckDB exactly: 184,637 rows and 184,637 distinct barcodes, the same 55,100 labelled products with the same grade split, 24,015 barcodes with their leading zero intact, and accented product names stored correctly as UTF-8.
+Both databases have a report script that prints the evidence for each step. After loading, PostgreSQL matches DuckDB exactly: 183,561 rows and 183,561 distinct barcodes, the same 54,785 labelled products with the same grade split, 23,845 barcodes with their leading zero intact, and accented product names stored correctly as UTF-8.
 
 ## How to run it
 
