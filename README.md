@@ -7,15 +7,15 @@ A data project built in stages. It starts with the raw Open Food Facts export, c
 - [x] DuckDB cleaning pipeline with a report of what every step changed
 - [x] PostgreSQL schema with constraints, bulk load and checks
 - [x] SQL analysis: grouping, HAVING and a window function (`sql/postgres/analysis.sql`)
-- [ ] Python and pandas exploration
-- [ ] scikit-learn baseline model
+- [x] Python and pandas exploration
+- [x] scikit-learn baseline model
 - [ ] PyTorch model compared against the baseline
 - [ ] FastAPI endpoint
 - [ ] Docker
 
 ## Tools
 
-All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, VS Code, Git.
+All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn), VS Code, Git.
 
 ## Pipeline
 
@@ -129,6 +129,15 @@ Both databases have a report script that prints the evidence for each step. Afte
    psql -U postgres -d food_ai -f sql/postgres/report.sql
    ```
    The scripts use psql commands (`\copy`, `\encoding`), so they run in psql rather than the pgAdmin Query Tool.
+4. Create a virtual environment, install the Python packages and run the model:
+   ```
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   python python/explore.py
+   python python/baseline.py
+   ```
+   psql and Python read the password from `pgpass.conf` (`%APPDATA%\postgresql\pgpass.conf` on Windows).
 
 ## Data licence and attribution
 
