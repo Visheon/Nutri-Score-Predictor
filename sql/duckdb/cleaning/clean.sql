@@ -87,7 +87,11 @@ FROM uk_ranged
 WHERE nullif(trim(barcode), '')      IS NOT NULL
   AND nullif(trim(product_name), '') IS NOT NULL
   AND coalesce(sat_fat_100g <= fat_100g, true)
-  AND coalesce(sugars_100g <= carbs_100g, true);
+  AND coalesce(sugars_100g <= carbs_100g, true)
+  -- The separate parts of 100 g cannot add up to much more than 100 g
+  -- (5 g allowed for rounding on labels; missing values count as 0).
+  AND coalesce(fat_100g, 0) + coalesce(carbs_100g, 0) + coalesce(protein_100g, 0)
+      + coalesce(fibre_100g, 0) + coalesce(salt_100g, 0) <= 105;
 
 
 -- 5. Duplicates: one row per barcode, keeping the most complete copy.

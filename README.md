@@ -6,7 +6,7 @@ A data project built in stages. It starts with the raw Open Food Facts export, c
 
 - [x] DuckDB cleaning pipeline with a report of what every step changed
 - [x] PostgreSQL schema with constraints, bulk load and checks
-- [ ] SQL analysis and indexes
+- [x] SQL analysis: grouping, HAVING and a window function (`sql/postgres/analysis.sql`)
 - [ ] Python and pandas exploration
 - [ ] scikit-learn baseline model
 - [ ] PyTorch model compared against the baseline
@@ -34,9 +34,9 @@ DuckDB reads the 0.9 GB compressed file directly, so there is no need to load al
 |---|---|
 | Whole export | 4,942,441 |
 | Sold in the UK | 201,930 |
-| After removing bad rows | 184,639 |
-| After removing duplicate barcodes (`foods`) | 184,637 |
-| With a grade and the required nutrients (`foods_labelled`) | 55,100 |
+| After removing bad rows | 184,563 |
+| After removing duplicate barcodes (`foods`) | 184,561 |
+| With a grade and the required nutrients (`foods_labelled`) | 54,785 |
 
 Grades in the modelling set: a 9,683, b 7,570, c 13,744, d 11,996, e 12,107.
 
@@ -47,11 +47,13 @@ Each step builds a new table from the one before, so the raw data is never chang
 1. **Extract.** Keep products whose `countries_tags` include the United Kingdom. Read every column as text first so nothing is lost on import.
 2. **Types.** Convert nutrients to decimals with `TRY_CAST`. Values that are not numbers become NULL (21 energy values and 5 salt values).
 3. **Ranges.** Energy must be 0 to 900 kcal per 100 g, every other nutrient 0 to 100 g. Anything outside becomes NULL. Fruit/veg percentages above 100 are capped at 100, because concentrated products such as tomato purée can legitimately exceed it on the label.
-4. **Rows.** Trim text, treat blank text as missing, keep only grades a to e. Drop rows with no barcode or name (16,946) and rows that contradict themselves: saturated fat above total fat (185) or sugars above carbohydrates (202). A rule only removes a row when both values are present.
+4. **Rows.** Trim text, treat blank text as missing, keep only grades a to e. Drop rows with no barcode or name (16,946) and rows that contradict themselves: saturated fat above total fat (185), sugars above carbohydrates (202), or fat, carbohydrate, protein, fibre and salt adding up to more than 105 g per 100 g (1,100, with 5 g allowed for rounding on labels). The first two rules only remove a row when both values are present. The mass rule counts a missing value as 0.
 5. **Duplicates.** One row per barcode, keeping the most complete copy (2 barcodes were duplicated).
 6. **Modelling set.** `foods_labelled` keeps products with a grade plus energy, saturated fat, sugars, salt and protein. Fibre and fruit/veg are allowed to be missing, because they are only present on about half and a third of UK products, so the model has to cope without them.
 
 `nutriscore_score` is deliberately left out. The grade is calculated from it, so using it as an input would leak the answer to the model.
+
+Known limits: the mass rule also drops a few real products whose labels count fibre inside carbohydrate, as US labels do (one fibre supplement, for example). It cannot catch an error that stays under 105 g, such as a ginger ale listed with 92 g of salt.
 
 ## Database
 

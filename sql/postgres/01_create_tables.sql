@@ -23,7 +23,10 @@ CREATE TABLE foods (
     salt_100g        numeric(6,3) CHECK (salt_100g     BETWEEN 0 AND 100),
     fruit_veg_pct    numeric(6,2) CHECK (fruit_veg_pct BETWEEN 0 AND 100),
     CONSTRAINT sat_fat_within_fat CHECK (sat_fat_100g <= fat_100g),
-    CONSTRAINT sugars_within_carbs CHECK (sugars_100g <= carbs_100g)
+    CONSTRAINT sugars_within_carbs CHECK (sugars_100g <= carbs_100g),
+    CONSTRAINT parts_within_105g CHECK (
+        coalesce(fat_100g, 0) + coalesce(carbs_100g, 0) + coalesce(protein_100g, 0)
+        + coalesce(fibre_100g, 0) + coalesce(salt_100g, 0) <= 105)
 );
 
 CREATE TABLE users (

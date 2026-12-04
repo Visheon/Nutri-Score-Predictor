@@ -61,7 +61,10 @@ SELECT
     count(*) FILTER (WHERE nullif(trim(barcode), '') IS NULL)      AS no_barcode,
     count(*) FILTER (WHERE nullif(trim(product_name), '') IS NULL) AS no_name,
     count(*) FILTER (WHERE sat_fat_100g > fat_100g)                AS sat_fat_over_fat,
-    count(*) FILTER (WHERE sugars_100g > carbs_100g)               AS sugars_over_carbs
+    count(*) FILTER (WHERE sugars_100g > carbs_100g)               AS sugars_over_carbs,
+    count(*) FILTER (WHERE coalesce(fat_100g, 0) + coalesce(carbs_100g, 0)
+                         + coalesce(protein_100g, 0) + coalesce(fibre_100g, 0)
+                         + coalesce(salt_100g, 0) > 105)           AS parts_over_105g
 FROM uk_ranged;
 
 

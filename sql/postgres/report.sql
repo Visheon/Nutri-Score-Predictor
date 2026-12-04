@@ -8,7 +8,7 @@
 \echo ===== Database encoding (expect UTF8) =====
 SHOW server_encoding;
 
-\echo ===== Rows loaded (expect 184637 rows and 184637 barcodes) =====
+\echo ===== Rows loaded (expect 183561 rows and 183561 barcodes) =====
 SELECT count(*)                AS rows,
        count(DISTINCT barcode) AS distinct_barcodes,
        min(food_id)            AS first_id,
@@ -29,7 +29,7 @@ SELECT count(brands)           AS brands,
        count(fruit_veg_pct)    AS fruit_veg
 FROM foods;
 
-\echo ===== Modelling set, foods_labelled view (expect 55100: a 9683, b 7570, c 13744, d 11996, e 12107) =====
+\echo ===== Modelling set, foods_labelled view (expect 54785: a 9635, b 7555, c 13694, d 11909, e 11992) =====
 SELECT nutriscore_grade AS grade, count(*) AS rows
 FROM foods_labelled
 GROUP BY ROLLUP (nutriscore_grade)
