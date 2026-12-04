@@ -1,5 +1,5 @@
 -- PostgreSQL checks: did the import arrive complete and unchanged?
--- Run after 01_create_tables.sql and 02_load_foods.sql:
+-- Run after 01_create_tables.sql, 02_load_foods.sql and 03_seed.sql:
 --   & "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres -d food_ai -f sql/postgres/report.sql
 
 \encoding UTF8
@@ -43,4 +43,16 @@ WHERE barcode LIKE '0%';
 \echo ===== Accented names (junk_pair should be tiny next to accents; close to equal means the import garbled them) =====
 SELECT count(*) FILTER (WHERE octet_length(name) > char_length(name)) AS accents,
        count(*) FILTER (WHERE name LIKE '%' || chr(195) || '%')       AS junk_pair
-FROM foods; 
+FROM foods;
+
+\echo ===== Sample food log (expect 5 rows, every food named, kcal filled in) =====
+SELECT u.name                                AS person,
+       l.eaten_at::date                      AS day,
+       l.meal_slot,
+       f.name                                AS food,
+       l.grams,
+       round(l.grams * f.kcal_100g / 100)    AS kcal
+FROM food_log l
+JOIN users u ON u.user_id = l.user_id
+JOIN foods f ON f.food_id = l.food_id
+ORDER BY person, l.eaten_at;
