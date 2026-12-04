@@ -9,13 +9,13 @@ A data project built in stages. It starts with the raw Open Food Facts export, c
 - [x] SQL analysis: grouping, HAVING and a window function (`sql/postgres/analysis.sql`)
 - [x] Python and pandas exploration
 - [x] scikit-learn baseline model
-- [ ] PyTorch model compared against the baseline
+- [x] PyTorch model compared against the baseline
 - [ ] FastAPI endpoint
 - [ ] Docker
 
 ## Tools
 
-All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn), VS Code, Git.
+All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn, pytorch), VS Code, Git.
 
 ## Pipeline
 
@@ -112,6 +112,17 @@ Both databases have a report script that prints the evidence for each step. Afte
 
 97.9% of predictions are within one grade. Grade b is the hardest (F1 0.749), mostly confused with a and c; grade e is the easiest (F1 0.942). The model does not see product category, which Nutri-Score uses for drinks, cheese and fats.
 
+## PyTorch model
+
+`python/nn_model.py` trains a small neural network (two hidden layers of 128 with ReLU, 18,949 parameters) on the same train/test split as the baseline. Inputs are log-transformed, median-imputed with missing-value flags, and standardised, fitted on training rows only. 15% of the training rows are held out for early stopping and a learning-rate schedule; the test set is scored once.
+
+| Model | Test accuracy | Macro F1 | Within one grade |
+|---|---|---|---|
+| HistGradientBoostingClassifier | 0.873 | 0.864 | 97.9% |
+| PyTorch MLP | 0.845 | 0.835 | 97.6% |
+
+The trees are better on every grade. That is common on tabular data, and Nutri-Score is built from points thresholds, which trees model directly. Both models struggle most with grade b and miss by three or more grades on the same few dozen products, which points to data errors and the missing product category rather than the models. The trained network and preprocessor are saved to `models/` (git-ignored).
+
 ## How to run it
 
 1. Download `en.openfoodfacts.org.products.csv.gz` from the [Open Food Facts data page](https://world.openfoodfacts.org/data) into a `data/` folder (git-ignored).
@@ -136,8 +147,11 @@ Both databases have a report script that prints the evidence for each step. Afte
    python -m pip install -r requirements.txt
    python python/explore.py
    python python/baseline.py
+   python python/nn_model.py
    ```
    psql and Python read the password from `pgpass.conf` (`%APPDATA%\postgresql\pgpass.conf` on Windows).
+
+
 
 ## Data licence and attribution
 
