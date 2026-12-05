@@ -10,12 +10,12 @@ A data project built in stages. It starts with the raw Open Food Facts export, c
 - [x] Python and pandas exploration
 - [x] scikit-learn baseline model
 - [x] PyTorch model compared against the baseline
-- [ ] FastAPI endpoint
+- [x] FastAPI endpoint
 - [ ] Docker
 
 ## Tools
 
-All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn, pytorch), VS Code, Git.
+All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn, PyTorch, FastAPI, Uvicorn, pytest), VS Code, Git.
 
 ## Pipeline
 
@@ -123,6 +123,28 @@ Both databases have a report script that prints the evidence for each step. Afte
 
 The trees are better on every grade. That is common on tabular data, and Nutri-Score is built from points thresholds, which trees model directly. Both models struggle most with grade b and miss by three or more grades on the same few dozen products, which points to data errors and the missing product category rather than the models. The trained network and preprocessor are saved to `models/` (git-ignored).
 
+## Prediction API
+
+`python/api.py` serves the PyTorch model over HTTP with FastAPI. The model and preprocessor are loaded once at startup.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /health` | Returns `{"status": "ok"}` when the service is up |
+| `GET /model` | Describes the loaded model: inputs, layer sizes, parameter count, grades |
+| `POST /predict` | Takes nutrients per 100 g and returns the predicted grade with a probability for each grade |
+
+Input is checked against the same ranges as the cleaning rules (kcal 0 to 900, everything else 0 to 100), and invalid requests get a 422 error naming the field. Fat, carbs, fibre and fruit/veg are optional, since they are often missing in the data. Example:
+
+```
+POST /predict
+{"kcal_100g": 362, "fat_100g": 2.0, "sat_fat_100g": 0.6, "carbs_100g": 69,
+ "sugars_100g": 4.4, "fibre_100g": 10, "protein_100g": 12, "salt_100g": 0.28}
+
+{"grade": "a", "probabilities": {"a": 0.9966, "b": 0.0034, "c": 0, "d": 0, "e": 0}}
+```
+
+`python/test_api.py` has 9 pytest tests covering the endpoints and invalid input.
+
 ## How to run it
 
 1. Download `en.openfoodfacts.org.products.csv.gz` from the [Open Food Facts data page](https://world.openfoodfacts.org/data) into a `data/` folder (git-ignored).
@@ -150,6 +172,11 @@ The trees are better on every grade. That is common on tabular data, and Nutri-S
    python python/nn_model.py
    ```
    psql and Python read the password from `pgpass.conf` (`%APPDATA%\postgresql\pgpass.conf` on Windows).
+5. Start the API (needs `models/` from step 4), then open http://127.0.0.1:8000/docs to try it:
+   ```
+   uvicorn api:app --app-dir python --reload
+   ```
+   Run the tests with `pytest python -v`.
 
 
 
