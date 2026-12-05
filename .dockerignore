@@ -1,0 +1,10 @@
+# Only send what the Dockerfile copies; data/ alone is several GB.
+.git
+.venv/
+data/
+sql/
+.env
+**/__pycache__/
+.pytest_cache/
+README.md
+sql/duckdb/trials

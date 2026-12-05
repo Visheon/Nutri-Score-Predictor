@@ -75,6 +75,7 @@ def evaluate_loss(model, features, labels, loss_fn):
     accuracy = (logits.argmax(dim=1) == labels).float().mean().item()
     return loss, accuracy
 
+
 @torch.no_grad()
 def predict_grades(model, features):
     model.eval()
@@ -139,7 +140,7 @@ def main():
     val_loss, val_acc = evaluate_loss(model, X_val_t, y_val_t, loss_fn)
     print(f"Best epoch {best_epoch}: val loss {val_loss:.4f}, val accuracy {val_acc:.3f}")
     evaluate("PyTorch MLP (test set)", y_test, predict_grades(model, X_test_t))
-    
+
     MODEL_DIR.mkdir(exist_ok=True)
     torch.save({"state_dict": model.state_dict(),
                 "n_inputs": X_fit_t.shape[1],

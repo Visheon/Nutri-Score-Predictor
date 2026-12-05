@@ -1,6 +1,6 @@
 # SQL Database for Open Food Facts
 
-A data project built in stages. It starts with the raw Open Food Facts export, cleans the UK products with DuckDB, and loads them into PostgreSQL. Later stages will use the data to predict a product's Nutri-Score grade (a to e) from its nutrients, first with scikit-learn and then with PyTorch, served through a FastAPI endpoint in Docker.
+A data project built in stages. It starts with the raw Open Food Facts export, cleans the UK products with DuckDB, and loads them into PostgreSQL. Later stages use the data to predict a product's Nutri-Score grade (a to e) from its nutrients, first with scikit-learn and then with PyTorch, served through a FastAPI endpoint packaged in a Docker image.
 
 ## Status
 
@@ -11,11 +11,11 @@ A data project built in stages. It starts with the raw Open Food Facts export, c
 - [x] scikit-learn baseline model
 - [x] PyTorch model compared against the baseline
 - [x] FastAPI endpoint
-- [ ] Docker
+- [x] Docker
 
 ## Tools
 
-All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn, PyTorch, FastAPI, Uvicorn, pytest), VS Code, Git.
+All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn, PyTorch, FastAPI, Uvicorn, pytest), Docker Desktop, VS Code, Git.
 
 ## Pipeline
 
@@ -145,6 +145,17 @@ POST /predict
 
 `python/test_api.py` has 9 pytest tests covering the endpoints and invalid input.
 
+## Docker
+
+The `Dockerfile` packages the API, the trained model and the pinned libraries into one image based on `python:3.14-slim`, so it runs the same on any machine with Docker. Points worth knowing:
+
+- PyTorch is installed from the CPU-only index. The default Linux wheel pulls in several GB of CUDA libraries, and the image has no GPU to use them. The image is 434 MB compressed (2 GB unpacked).
+- `models/` is git-ignored, but Docker builds from the local folder, so the trained files are copied into the image at build time. Train the model (step 4 below) before building.
+- The server runs as a non-root user and listens on `0.0.0.0` so it can be reached through the published port.
+- `.dockerignore` keeps `data/`, `.venv/`, `.env` and `.git` out of the build context.
+
+The same 9 tests pass inside the image (Linux, Python 3.14) as on Windows.
+
 ## How to run it
 
 1. Download `en.openfoodfacts.org.products.csv.gz` from the [Open Food Facts data page](https://world.openfoodfacts.org/data) into a `data/` folder (git-ignored).
@@ -177,8 +188,15 @@ POST /predict
    uvicorn api:app --app-dir python --reload
    ```
    Run the tests with `pytest python -v`.
-
-
+6. Or build and run it with Docker (needs Docker Desktop and `models/` from step 4):
+   ```
+   docker build -t nutriscore-api .
+   docker run -d --rm --name nutriscore -p 8000:8000 nutriscore-api
+   ```
+   The API is then at http://localhost:8000/docs. Stop it with `docker stop nutriscore`. To run the tests inside the image:
+   ```
+   docker run --rm nutriscore-api pytest python -v -p no:cacheprovider
+   ```
 
 ## Data licence and attribution
 
