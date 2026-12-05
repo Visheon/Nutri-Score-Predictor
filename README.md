@@ -12,6 +12,7 @@ A data project built in stages. It starts with the raw Open Food Facts export, c
 - [x] PyTorch model compared against the baseline
 - [x] FastAPI endpoint
 - [x] Docker
+- [ ] Github Actions & Docker Image
 
 ## Tools
 
@@ -121,7 +122,7 @@ Both databases have a report script that prints the evidence for each step. Afte
 | HistGradientBoostingClassifier | 0.873 | 0.864 | 97.9% |
 | PyTorch MLP | 0.845 | 0.835 | 97.6% |
 
-The trees are better on every grade. That is common on tabular data, and Nutri-Score is built from points thresholds, which trees model directly. Both models struggle most with grade b and miss by three or more grades on the same few dozen products, which points to data errors and the missing product category rather than the models. The trained network and preprocessor are saved to `models/` (git-ignored).
+The trees are better on every grade. That is common on tabular data, and Nutri-Score is built from points thresholds, which trees model directly. Both models struggle most with grade b and miss by three or more grades on the same few dozen products, which points to data errors and the missing product category rather than the models. The trained network and preprocessor are saved to `models/` and committed (about 80 KB), so the API and Docker image work without retraining.
 
 ## Prediction API
 
@@ -150,7 +151,7 @@ POST /predict
 The `Dockerfile` packages the API, the trained model and the pinned libraries into one image based on `python:3.14-slim`, so it runs the same on any machine with Docker. Points worth knowing:
 
 - PyTorch is installed from the CPU-only index. The default Linux wheel pulls in several GB of CUDA libraries, and the image has no GPU to use them. The image is 434 MB compressed (2 GB unpacked).
-- `models/` is git-ignored, but Docker builds from the local folder, so the trained files are copied into the image at build time. Train the model (step 4 below) before building.
+- The trained files in `models/` are copied into the image at build time. Retraining (step 4 below) overwrites them, so rebuild the image afterwards.
 - The server runs as a non-root user and listens on `0.0.0.0` so it can be reached through the published port.
 - `.dockerignore` keeps `data/`, `.venv/`, `.env` and `.git` out of the build context.
 
@@ -183,12 +184,12 @@ The same 9 tests pass inside the image (Linux, Python 3.14) as on Windows.
    python python/nn_model.py
    ```
    psql and Python read the password from `pgpass.conf` (`%APPDATA%\postgresql\pgpass.conf` on Windows).
-5. Start the API (needs `models/` from step 4), then open http://127.0.0.1:8000/docs to try it:
+5. Start the API (needs the virtual environment from step 4; the trained model is already in `models/`), then open http://127.0.0.1:8000/docs to try it:
    ```
    uvicorn api:app --app-dir python --reload
    ```
    Run the tests with `pytest python -v`.
-6. Or build and run it with Docker (needs Docker Desktop and `models/` from step 4):
+6. Or build and run it with Docker (needs Docker Desktop):
    ```
    docker build -t nutriscore-api .
    docker run -d --rm --name nutriscore -p 8000:8000 nutriscore-api
@@ -202,4 +203,4 @@ The same 9 tests pass inside the image (Linux, Python 3.14) as on Windows.
 
 Product data: (c) Open Food Facts contributors, from [openfoodfacts.org](https://world.openfoodfacts.org). The database is available under the [Open Database License (ODbL 1.0)](https://opendatacommons.org/licenses/odbl/1-0/) and its contents under the [Database Contents License (DbCL 1.0)](https://opendatacommons.org/licenses/dbcl/1-0/).
 
-This repository contains only code. No Open Food Facts data is stored here; the scripts rebuild everything locally from the export.
+No Open Food Facts data is stored in this repository; the scripts rebuild the database locally from the export. The files in `models/` are a Produced Work under the ODbL: trained network weights and the preprocessor's scaling and imputation statistics, with no product records in them. They were derived from the Open Food Facts database (c) Open Food Facts contributors, used under the ODbL.
