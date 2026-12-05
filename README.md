@@ -1,4 +1,4 @@
-# SQL Database for Open Food Facts
+# Nutri-Score Predictor
 
 [![Docker image](https://github.com/Visheon/SQL-Database-for-Open-Food-Facts-API/actions/workflows/docker-image.yml/badge.svg)](https://github.com/Visheon/SQL-Database-for-Open-Food-Facts-API/actions/workflows/docker-image.yml)
 
