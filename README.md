@@ -1,6 +1,8 @@
 # SQL Database for Open Food Facts
 
-A data project built in stages. It starts with the raw Open Food Facts export, cleans the UK products with DuckDB, and loads them into PostgreSQL. Later stages use the data to predict a product's Nutri-Score grade (a to e) from its nutrients, first with scikit-learn and then with PyTorch, served through a FastAPI endpoint packaged in a Docker image.
+[![Docker image](https://github.com/Visheon/SQL-Database-for-Open-Food-Facts-API/actions/workflows/docker-image.yml/badge.svg)](https://github.com/Visheon/SQL-Database-for-Open-Food-Facts-API/actions/workflows/docker-image.yml)
+
+A data project built in stages. It starts with the raw Open Food Facts export, cleans the UK products with DuckDB, and loads them into PostgreSQL. Later stages use the data to predict a product's Nutri-Score grade (a to e) from its nutrients, first with scikit-learn and then with PyTorch, served through a FastAPI endpoint packaged in a Docker image. GitHub Actions tests every push and publishes the image to the GitHub Container Registry.
 
 ## Status
 
@@ -12,11 +14,11 @@ A data project built in stages. It starts with the raw Open Food Facts export, c
 - [x] PyTorch model compared against the baseline
 - [x] FastAPI endpoint
 - [x] Docker
-- [ ] Github Actions & Docker Image
+- [x] GitHub Actions CI and a published Docker image
 
 ## Tools
 
-All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn, PyTorch, FastAPI, Uvicorn, pytest), Docker Desktop, VS Code, Git.
+All free and open source: DuckDB 2.0, PostgreSQL 19, pgAdmin 4, Python 3.14 (pandas, SQLAlchemy, psycopg, scikit-learn, PyTorch, FastAPI, Uvicorn, pytest), Docker Desktop, VS Code, Git. CI runs on GitHub Actions and the image is hosted on the GitHub Container Registry, both free for public repositories.
 
 ## Pipeline
 
@@ -156,6 +158,22 @@ The `Dockerfile` packages the API, the trained model and the pinned libraries in
 - `.dockerignore` keeps `data/`, `.venv/`, `.env` and `.git` out of the build context.
 
 The same 9 tests pass inside the image (Linux, Python 3.14) as on Windows.
+
+## CI and published image
+
+`.github/workflows/docker-image.yml` runs on every push to `main` and on pull requests:
+
+1. Builds the image on a fresh Ubuntu runner, with layers cached between runs so PyTorch is only downloaded when something changes.
+2. Runs the 9 pytest tests inside the built image. A failing test stops the run.
+3. On `main` only, pushes the tested image to the GitHub Container Registry as `latest` and as `sha-<commit>`, logging in with the workflow's built-in `GITHUB_TOKEN`.
+
+The image is public, so anyone with Docker can run the API without cloning the repository:
+
+```
+docker run -d --rm --name nutriscore -p 8000:8000 ghcr.io/visheon/nutriscore-api:latest
+```
+
+Then open http://localhost:8000/docs. The server needs a few seconds to load PyTorch and the model before it accepts requests; `docker logs nutriscore` shows "Uvicorn running" once it is ready.
 
 ## How to run it
 
