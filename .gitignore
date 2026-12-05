@@ -2,6 +2,5 @@ data/
 .env
 __pycache__/
 .venv/
-models/
 .pytest_cache/
 sql/duckdb/trials/
